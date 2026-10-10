@@ -1,0 +1,35 @@
+from pydantic import BaseModel, Field
+from typing import List, Optional, Literal
+from datetime import datetime
+
+AllowedIndustryDomain = Literal["tech", "fintech", "health", "b2b_saas", "d2c"]
+
+class BusinessBase(BaseModel):
+    business_name: str = Field(..., description="Name of the business / client")
+    domain: str = Field(..., description="Website domain of the business")
+    industry_domain: AllowedIndustryDomain = Field(
+        default="tech",
+        description="Choose from currently supported domain options: 'tech' (Technology & Engineering), 'fintech' (Finance & FinTech), 'health' (Healthcare & Medical), 'b2b_saas' (B2B SaaS & Enterprise), 'd2c' (D2C & E-Commerce)"
+    )
+    target_audience: str = Field(..., description="Target Ideal Customer Profile (ICP)")
+    brand_tone: str = Field(default="Authoritative, practical, and data-backed", description="Brand voice and style guidelines")
+    brand_cta: Optional[str] = Field(None, description="Custom promotional call to action")
+    content_pillars: List[str] = Field(default_factory=list, description="Core thematic content pillars")
+
+class BusinessCreate(BusinessBase):
+    pass
+
+class BusinessUpdate(BaseModel):
+    business_name: Optional[str] = None
+    domain: Optional[str] = None
+    industry_domain: Optional[AllowedIndustryDomain] = None
+    target_audience: Optional[str] = None
+    brand_tone: Optional[str] = None
+    brand_cta: Optional[str] = None
+    content_pillars: Optional[List[str]] = None
+
+class BusinessResponse(BusinessBase):
+    business_id: str
+    created_at: datetime
+    updated_at: datetime
+    published_articles_count: int = 0

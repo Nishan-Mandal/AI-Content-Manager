@@ -1,0 +1,57 @@
+from typing import Dict, Any, List
+from langchain_core.messages import HumanMessage
+from app.agents.base_node import BaseAgentNode
+from app.agents.state import BlogState
+from app.core.llm_factory import LLMFactory
+from app.schemas.topic import TopicDiscoveryResult
+from app.agents.prompts.topic_prompts import TOPIC_DISCOVERY_PROMPT
+from app.core.logger import logger
+
+class TopicDiscoveryNode(BaseAgentNode):
+    @property
+    def step_name(self) -> str:
+        return "topic_discovery"
+
+    @property
+    def display_name(self) -> str:
+        return "Editorial Topic & Search Query Discovery"
+
+    @property
+    def progress_percentage(self) -> int:
+        return 20
+
+    async def execute(self, state: BlogState) -> Dict[str, Any]:
+        business = state.get("business_profile", {})
+        domain_key = state.get("industry_domain", "tech")
+        past_topics = state.get("past_topics", [])
+        target_kw = state.get("user_target_keyword")
+
+        llm = LLMFactory.get_outline_llm(temperature=0.5)
+
+        past_topics_formatted = "\n".join(f"- {t}" for t in past_topics[-15:]) if past_topics else "None yet."
+        prompt = TOPIC_DISCOVERY_PROMPT.format(
+            industry_domain=domain_key,
+            business_name=business.get("business_name", "Business"),
+            domain=business.get("domain", "business.io"),
+            brand_tone=business.get("brand_tone", "Authoritative, practical, and data-backed"),
+            content_pillars=", ".join(business.get("content_pillars", [])) or "Core industry themes",
+            target_audience=business.get("target_audience", "Industry Practitioners and Decision Makers"),
+            past_topics=past_topics_formatted,
+            target_keyword=target_kw if target_kw else "None provided (auto-discover fresh high-intent topic)"
+        )
+
+        logger.info("[TopicDiscovery] Formulating topic title and targeted search queries...")
+        structured_llm = llm.with_structured_output(TopicDiscoveryResult)
+        result: TopicDiscoveryResult = await structured_llm.ainvoke([HumanMessage(content=prompt)])
+        
+        chosen_topic = result.chosen_topic.strip().strip('"').strip("'")
+        search_queries = result.search_queries
+
+        logger.info(f"[TopicDiscovery] Finalized topic: '{chosen_topic}' with {len(search_queries)} search queries")
+        summary = f"Selected topic: '{chosen_topic}' & formulated {len(search_queries)} research queries"
+
+        return {
+            "chosen_topic": chosen_topic,
+            "search_queries": search_queries,
+            f"{self.step_name}_summary": summary
+        }
