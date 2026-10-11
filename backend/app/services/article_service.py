@@ -84,6 +84,7 @@ class ArticleService:
             "generation_id": generation_id,
             "user_target_keyword": req_data.get("target_keyword"),
             "word_count_target": req_data.get("word_count_target", 2000),
+            "webhook_url": req_data.get("webhook_url"),
             "review_iteration": 0
         }
 

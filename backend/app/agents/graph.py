@@ -11,6 +11,7 @@ from app.agents.nodes.auto_reviewer import AutoReviewerNode
 from app.agents.nodes.refiner_agent import RefinerAgentNode
 from app.agents.nodes.seo_critic_agent import SEOCriticNode
 from app.agents.nodes.persister_agent import PersisterNode
+from app.agents.nodes.webhook_notifier import WebhookNotifierNode
 from app.core.logger import logger
 
 class BlogGenerationGraphBuilder:
@@ -62,6 +63,7 @@ class BlogGenerationGraphBuilder:
         builder.add_node("refiner_agent", RefinerAgentNode(), retry_policy=llm_retry_policy)
         builder.add_node("seo_critic", SEOCriticNode(), retry_policy=llm_retry_policy)
         builder.add_node("persister", PersisterNode(), retry_policy=llm_retry_policy)
+        builder.add_node("webhook_notifier", WebhookNotifierNode())
 
         # 2. Add Sequential Edges
         builder.add_edge(START, "context_loader")
@@ -85,7 +87,8 @@ class BlogGenerationGraphBuilder:
 
         # 4. Final Processing & Publishing Edges
         builder.add_edge("seo_critic", "persister")
-        builder.add_edge("persister", END)
+        builder.add_edge("persister", "webhook_notifier")
+        builder.add_edge("webhook_notifier", END)
 
         logger.info("LangGraph BlogGenerationGraph compiled successfully")
         return builder.compile()

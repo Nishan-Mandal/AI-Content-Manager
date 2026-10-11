@@ -10,6 +10,7 @@ class BlogState(TypedDict, total=False):
     # Request Input Configuration
     user_target_keyword: Optional[str]
     word_count_target: int
+    webhook_url: Optional[str]
     
     # Business Context & Domain Strategy
     business_profile: Dict[str, Any]

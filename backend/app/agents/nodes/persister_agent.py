@@ -16,7 +16,7 @@ class PersisterNode(BaseAgentNode):
 
     @property
     def progress_percentage(self) -> int:
-        return 100
+        return 95
 
     async def execute(self, state: BlogState) -> Dict[str, Any]:
         article_id = state["article_id"]

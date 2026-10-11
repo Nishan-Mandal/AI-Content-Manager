@@ -18,6 +18,7 @@ class ArticleGenerateRequest(BaseModel):
     business_id: str = Field(..., description="Registered Business ID")
     target_keyword: Optional[str] = Field(None, description="Optional target topic/keyword. If omitted, agent discovers fresh angle.")
     word_count_target: int = Field(default=2000, ge=1000, le=4000, description="Target word count")
+    webhook_url: Optional[str] = Field(None, description="Optional webhook URL to notify when generation is completed")
 
 class JobAcceptedResponse(BaseModel):
     status: str = "processing"
