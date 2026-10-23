@@ -32,4 +32,3 @@ class BusinessResponse(BusinessBase):
     business_id: str
     created_at: datetime
     updated_at: datetime
-    published_articles_count: int = 0

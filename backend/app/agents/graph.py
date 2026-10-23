@@ -23,7 +23,7 @@ class BlogGenerationGraphBuilder:
     @staticmethod
     def _route_after_review(state: BlogState) -> str:
         audit = state.get("review_audit")
-        iteration = state.get("review_iteration", 1)
+        iteration = state.get("review_iteration", 0)
 
         if not audit:
             logger.warning("[GraphRouter] No review audit present. Bypassing to SEO/Persister.")

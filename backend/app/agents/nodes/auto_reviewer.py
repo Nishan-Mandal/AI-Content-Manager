@@ -67,6 +67,5 @@ class AutoReviewerNode(BaseAgentNode):
 
         return {
             "review_audit": audit,
-            "review_iteration": current_iteration + 1,
             f"{self.step_name}_summary": summary
         }

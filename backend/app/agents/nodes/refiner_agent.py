@@ -21,7 +21,8 @@ class RefinerAgentNode(BaseAgentNode):
         draft = state.get("draft_markdown", "")
         audit = state.get("review_audit")
         business = state.get("business_profile", {})
-        iteration = state.get("review_iteration", 1)
+        current_iterations = state.get("review_iteration", 0)
+        iteration = current_iterations + 1
 
         critiques = audit.targeted_critiques if audit else []
         logger.info(f"[RefinerAgent] Executing refinement pass #{iteration} on {len(critiques)} flagged sections...")
@@ -48,7 +49,7 @@ class RefinerAgentNode(BaseAgentNode):
 
         return {
             "draft_markdown": current_markdown,
-            "review_iteration": iteration + 1,
+            "review_iteration": iteration,
             f"{self.step_name}_summary": summary
         }
 

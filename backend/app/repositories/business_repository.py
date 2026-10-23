@@ -13,7 +13,6 @@ class BusinessRepository(BaseRepository):
             "business_id": business_id,
             "created_at": now,
             "updated_at": now,
-            "published_articles_count": 0,
             **data
         }
         await self.set_doc(business_id, record)

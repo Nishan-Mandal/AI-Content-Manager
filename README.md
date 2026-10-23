@@ -94,8 +94,6 @@ GEMINI_WRITER_MODEL=gemini-2.0-flash
 GEMINI_OUTLINE_MODEL=gemini-2.0-flash
 GEMINI_CRITIC_MODEL=gemini-2.0-flash
 GEMINI_REVIEW_MODEL=gemini-2.0-flash
-GEMINI_EMBEDDING_MODEL=text-embedding-004
-GEMINI_IMAGE_MODEL=imagen-3.0-generate-002
 
 # Live Web Search (Tavily)
 TAVILY_API_KEY=your-tavily-api-key-here
@@ -110,9 +108,6 @@ LANGCHAIN_TRACING_V2=false
 LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
 LANGCHAIN_API_KEY=your-langsmith-api-key-here
 LANGCHAIN_PROJECT=needmet-blog-engine
-
-# Webhook Security Secret
-DEFAULT_WEBHOOK_SECRET=whsec_your_secret_signing_key_here
 ```
 
 ---
