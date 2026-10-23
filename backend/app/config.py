@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     APP_NAME: str
     APP_VERSION: Optional[str] = None
     APP_ENV: str
-    PORT: int
+    PORT: int = 8080
     DEBUG: Optional[bool] = None
 
     # LangSmith Tracing & Observability

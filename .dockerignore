@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+backend/tests/
+logs/
+Plan.MD
+Plan.png
+serviceAccountKey.json
