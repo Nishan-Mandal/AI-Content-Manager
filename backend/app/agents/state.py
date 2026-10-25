@@ -11,6 +11,7 @@ class BlogState(TypedDict, total=False):
     user_target_keyword: Optional[str]
     word_count_target: int
     webhook_url: Optional[str]
+    gemini_api_key: Optional[str]
     
     # Business Context & Domain Strategy
     business_profile: Dict[str, Any]

@@ -28,14 +28,28 @@ class ContextLoaderNode(BaseAgentNode):
             logger.error(f"[ContextLoader] {error_msg}")
             raise ValueError(error_msg)
 
-        # 2. Fetch recent article titles to prevent duplicate topics
-        past_articles = await article_repository.query_by_field("business_id", business_id, limit=20)
+        # 2. Fetch recent published articles for this business using Firestore index (latest 15)
+        past_articles = await article_repository.get_latest_by_business(business_id, limit=15)
         past_topics: List[str] = [a.get("title") for a in past_articles if a.get("title")]
+
+        # 3. Extract Gemini API key directly from business profile document
+        api_key = profile.get("gemini_api_key")
+        if not api_key or not str(api_key).strip():
+            error_msg = (
+                f"Business '{profile.get('business_name', business_id)}' (ID: {business_id}) "
+                "does not have a Gemini API key configured. Generation strictly depends on the business Gemini API key."
+            )
+            logger.error(f"[ContextLoader] {error_msg}")
+            raise ValueError(error_msg)
+
+        api_key = str(api_key).strip()
+        logger.info(f"[ContextLoader] Loaded Gemini API key from business profile for '{profile.get('business_name')}'")
 
         summary = f"Loaded profile for '{profile.get('business_name')}' and {len(past_topics)} past article titles"
 
         return {
             "business_profile": profile,
+            "gemini_api_key": api_key,
             "industry_domain": profile.get("industry_domain", "tech"),
             "past_topics": past_topics,
             "review_iteration": 0,

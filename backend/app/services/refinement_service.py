@@ -33,6 +33,16 @@ class RefinementService:
             )
 
         business = await self.biz_repo.get_by_id(article.get("business_id", "")) or {}
+        biz_key = business.get("gemini_api_key")
+        if not biz_key or not str(biz_key).strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Business '{business.get('business_name', article.get('business_id'))}' does not have a Gemini API key configured. "
+                    "A business Gemini API key is required for surgical refinement."
+                )
+            )
+
         current_markdown = article.get("content_markdown", "")
 
         updated_markdown, change_summary = await self.editor.execute_surgical_refinement(

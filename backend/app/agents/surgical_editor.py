@@ -84,8 +84,15 @@ class SurgicalTextEditor:
     ) -> Tuple[str, str]:
         """
         Executes a targeted LLM rewrite on the selected scope and returns (updated_markdown, change_summary).
+        Uses the Gemini API key directly from the business document.
         """
-        llm = LLMFactory.get_writer_llm(temperature=0.4)
+        api_key = business_profile.get("gemini_api_key")
+        if not api_key or not str(api_key).strip():
+            raise ValueError(
+                f"Business '{business_profile.get('business_name', 'Business')}' does not have a Gemini API key. "
+                "A business Gemini API key is required for surgical refinement."
+            )
+        llm = LLMFactory.get_writer_llm(api_key=str(api_key).strip(), temperature=0.4)
         
         # 1. Determine target block and surrounding context
         target_block = ""

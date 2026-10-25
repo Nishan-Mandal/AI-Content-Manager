@@ -25,10 +25,14 @@ class TopicDiscoveryNode(BaseAgentNode):
         domain_key = state.get("industry_domain", "tech")
         past_topics = state.get("past_topics", [])
         target_kw = state.get("user_target_keyword")
+        api_key = state.get("gemini_api_key")
 
-        llm = LLMFactory.get_outline_llm(temperature=0.5)
+        # Use temperature 0.7 for varied auto-discovery, 0.3 if user provided target keyword
+        temp = 0.7 if not target_kw else 0.3
+        llm = LLMFactory.get_outline_llm(api_key=api_key, temperature=temp)
 
-        past_topics_formatted = "\n".join(f"- {t}" for t in past_topics[-15:]) if past_topics else "None yet."
+        # Format latest 15 published topics for strict prompt deduplication
+        past_topics_formatted = "\n".join(f"- {t}" for t in past_topics[:15]) if past_topics else "None yet."
         prompt = TOPIC_DISCOVERY_PROMPT.format(
             industry_domain=domain_key,
             business_name=business.get("business_name", "Business"),
@@ -40,10 +44,10 @@ class TopicDiscoveryNode(BaseAgentNode):
             target_keyword=target_kw if target_kw else "None provided (auto-discover fresh high-intent topic)"
         )
 
-        logger.info("[TopicDiscovery] Formulating topic title and targeted search queries...")
+        logger.info(f"[TopicDiscovery] Formulating topic title (Excluded latest {len(past_topics[:15])} past topics)...")
         structured_llm = llm.with_structured_output(TopicDiscoveryResult)
         result: TopicDiscoveryResult = await structured_llm.ainvoke([HumanMessage(content=prompt)])
-        
+
         chosen_topic = result.chosen_topic.strip().strip('"').strip("'")
         search_queries = result.search_queries
 

@@ -28,8 +28,8 @@ class OutlineArchitectNode(BaseAgentNode):
         topic = state.get("chosen_topic", "")
         research_notes = state.get("research_summary", "")
         word_target = state.get("word_count_target", 2000)
-
-        llm = LLMFactory.get_outline_llm(temperature=0.2)
+        api_key = state.get("gemini_api_key")
+        llm = LLMFactory.get_outline_llm(api_key=api_key, temperature=0.2)
 
         prompt = OUTLINE_ARCHITECT_PROMPT.format(
             business_name=business.get("business_name", "Business"),

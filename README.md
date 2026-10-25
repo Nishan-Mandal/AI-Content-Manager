@@ -88,8 +88,7 @@ APP_ENV=development
 PORT=8000
 DEBUG=true
 
-# Google Gemini API & Dynamic Model Selection
-GOOGLE_API_KEY=your-gemini-api-key-here
+# Google Gemini Models (API keys are strictly provided per business)
 GEMINI_WRITER_MODEL=gemini-2.0-flash
 GEMINI_OUTLINE_MODEL=gemini-2.0-flash
 GEMINI_CRITIC_MODEL=gemini-2.0-flash
@@ -138,9 +137,18 @@ python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 ## 📡 REST API Reference
 
 ### 1. Business Profiles (`/api/v1/businesses`)
-- `POST /api/v1/businesses`: Register new business profile with domain archetype, ICP, and brand tone.
+- `POST /api/v1/businesses`: Register new business profile with domain archetype, ICP, brand tone, and custom `gemini_api_key`.
+  ```json
+  {
+    "business_name": "CloudScale AI",
+    "domain": "cloudscale.io",
+    "industry_domain": "tech",
+    "target_audience": "Principal Architects and SREs",
+    "gemini_api_key": "AIzaSy..."
+  }
+  ```
 - `GET /api/v1/businesses/{business_id}`: Retrieve profile configuration.
-- `PATCH /api/v1/businesses/{business_id}`: Update brand voice, content pillars, or webhooks.
+- `PATCH /api/v1/businesses/{business_id}`: Update brand voice, content pillars, webhooks, or `gemini_api_key`.
 - `GET /api/v1/businesses`: List registered businesses.
 
 ### 2. Autonomous Article Generation (`/api/v1/articles`)
@@ -149,8 +157,8 @@ python -m uvicorn app.main:app --app-dir backend --reload --port 8000
   {
     "business_id": "biz_12345",
     "target_keyword": "Zero-Trust Architecture in Kubernetes",
-    "include_inline_images": true,
-    "word_count_target": 2200
+    "word_count_target": 2200,
+    "gemini_api_key": "optional_per_request_override"
   }
   ```
 - `GET /api/v1/articles/{generation_id}/status`: Poll real-time progress percentage and active step.

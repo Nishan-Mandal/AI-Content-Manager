@@ -33,6 +33,18 @@ class ArticleService:
                 detail=f"Business profile with ID '{req.business_id}' not found."
             )
 
+        # Validate business Gemini API key presence in business document
+        biz_key = biz.get("gemini_api_key")
+        if not biz_key or not str(biz_key).strip():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Business '{biz.get('business_name', req.business_id)}' does not have a Gemini API key. "
+                    "Article generation strictly depends on the business Gemini API key. "
+                    "Please configure 'gemini_api_key' in the business profile before requesting generation."
+                )
+            )
+
         article_id = f"art_{uuid.uuid4().hex[:12]}"
         generation_id = f"gen_{uuid.uuid4().hex[:12]}"
 
@@ -91,8 +103,8 @@ class ArticleService:
         try:
             result = await blog_graph.ainvoke(initial_state)
             if result and result.get("error"):
-                logger.error(f"[BackgroundRunner] Pipeline terminated with error: {result.get('error')}")
-                await self.log_repo.fail_generation_log(generation_id, result.get("error"))
+                logger.error("[BackgroundRunner] Pipeline terminated with error: {}", result.get("error"))
+                await self.log_repo.fail_generation_log(generation_id, str(result.get("error")))
             else:
                 logger.info(f"[BackgroundRunner] LangGraph pipeline finished successfully for article {article_id}")
                 await self.log_repo.complete_generation_log(generation_id)

@@ -26,8 +26,8 @@ class AutoReviewerNode(BaseAgentNode):
         draft = state.get("draft_markdown", "")
         research_notes = state.get("research_summary", "")
         current_iteration = state.get("review_iteration", 0)
-
-        llm = LLMFactory.get_reviewer_llm(temperature=0.1)
+        api_key = state.get("gemini_api_key")
+        llm = LLMFactory.get_reviewer_llm(api_key=api_key, temperature=0.1)
 
         prompt = UNIFIED_REVIEWER_PROMPT.format(
             business_name=business.get("business_name", "Business"),

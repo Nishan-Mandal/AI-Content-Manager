@@ -109,8 +109,8 @@ class SectionWriterNode(BaseAgentNode):
         word_target = state.get("word_count_target", 2000)
         hero_image_url = state.get("hero_image_url")
         article_images = state.get("article_images", [])
-
-        llm = LLMFactory.get_writer_llm(temperature=0.7)
+        api_key = state.get("gemini_api_key")
+        llm = LLMFactory.get_writer_llm(api_key=api_key, temperature=0.7)
 
         h1_title = outline.get("h1_title", topic)
         blueprint_text = self._format_blueprint_for_writer(

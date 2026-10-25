@@ -94,4 +94,21 @@ class ArticleRepository(BaseRepository):
         )
         return {**current, **updated_data}
 
+    async def get_latest_by_business(self, business_id: str, limit: int = 15) -> List[Dict[str, Any]]:
+        """
+        Fetches the latest articles for a business ordered by created_at DESC directly from Firestore.
+        Requires composite index on articles: (business_id ASC, created_at DESC).
+        """
+        if not self.is_connected:
+            logger.warning(f"Firestore not connected. Returning empty list for latest articles of business '{business_id}'.")
+            return []
+        from firebase_admin import firestore
+        query = (
+            self.db.collection(self.collection_name)
+            .where("business_id", "==", business_id)
+            .order_by("created_at", direction=firestore.Query.DESCENDING)
+            .limit(limit)
+        )
+        return [{"id": d.id, **d.to_dict()} for d in query.stream()]
+
 article_repository = ArticleRepository()

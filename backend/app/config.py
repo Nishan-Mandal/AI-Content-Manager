@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     LANGCHAIN_API_KEY: Optional[str] = None
     LANGCHAIN_PROJECT: Optional[str] = None
 
-    # Google Gemini API & Models
-    GOOGLE_API_KEY: str
+    # Google Gemini Models (API key is strictly provided per-business)
+    GOOGLE_API_KEY: Optional[str] = None
     GEMINI_WRITER_MODEL: str
     GEMINI_OUTLINE_MODEL: str
     GEMINI_REVIEW_MODEL: str
