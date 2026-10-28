@@ -9,7 +9,7 @@ class OutlineSection(BaseModel):
     section_goal: str = Field(..., description="Core purpose, thesis, and strategic takeaway of this section")
     detailed_points_to_cover: List[str] = Field(
         ..., 
-        description="Comprehensive, in-depth bullet points specifying exact arguments, technical mechanisms, principles, failure modes, or actionable steps to write in this section"
+        description="Comprehensive, in-depth bullet points specifying exact arguments, practical advice, service details, failure modes, or actionable steps to write in this section"
     )
     data_and_citations: List[str] = Field(
         default_factory=list, 
@@ -17,7 +17,13 @@ class OutlineSection(BaseModel):
     )
     special_elements: List[str] = Field(
         default_factory=list,
-        description="Required structural elements for this section (e.g., 'Markdown comparison table', 'YAML/CLI configuration snippet', '4-stage framework diagram', 'Calculation model', 'Callout box', 'Checklist')"
+        description=(
+            "Required structural elements for this section. "
+            "For non-technical topics (B2B SaaS, FinTech, Healthcare, D2C, Lifestyle, Consulting, Services): "
+            "strictly assign 'Markdown comparison table', 'Step-by-step checklist', 'Decision matrix', 'Callout box', 'Pros/Cons summary'. "
+            "NEVER assign code blocks, YAML, or CLI snippets to non-technical topics. "
+            "For technical software/engineering topics ONLY: 'YAML/CLI configuration snippet', 'Code sample', 'Architecture diagram'."
+        )
     )
     flow_transition: Optional[str] = Field(
         None, 
@@ -25,7 +31,7 @@ class OutlineSection(BaseModel):
     )
     image_query: Optional[str] = Field(
         None,
-        description="Concise 2 to 4 word photographic Google Images search query if this section needs a visual illustration (e.g., 'biryani handi pot', 'cloud server architecture'). Never use full sentences."
+        description="Concise 2 to 4 word photographic Google Images search query if this section needs a visual illustration (e.g., 'financial audit report', 'cloud server architecture', 'modern storefront'). Never use full sentences."
     )
 
 class CTAPlan(BaseModel):
@@ -37,7 +43,7 @@ class ArticleOutline(BaseModel):
     h1_title: str = Field(..., description="Compelling, high-impact H1 title optimized for search intent and editorial authority")
     hero_image_query: str = Field(
         default="", 
-        description="Concise 2 to 4 word photographic Google Images search query for the main hero image (e.g. 'authentic chicken biryani', 'kubernetes cluster topology'). Avoid titles or filler words."
+        description="Concise 2 to 4 word photographic Google Images search query for the main hero image (e.g. 'enterprise analytics dashboard', 'cloud cluster topology', 'retail storefront interior'). Avoid titles or filler words."
     )
     core_angle_and_hook: str = Field(..., description="The provocative opening hook, contrarian angle, or central narrative premise")
     target_total_words: int = Field(..., description="Total target word count for the entire article")

@@ -2,6 +2,7 @@ import re
 from typing import Tuple, Optional, Dict, Any
 from langchain_core.messages import HumanMessage
 from app.core.llm_factory import LLMFactory
+from app.domain_engine.factory import DomainStrategyFactory
 from app.agents.prompts.surgical_prompts import SURGICAL_REFINEMENT_PROMPT
 from app.core.logger import logger
 
@@ -93,6 +94,8 @@ class SurgicalTextEditor:
                 "A business Gemini API key is required for surgical refinement."
             )
         llm = LLMFactory.get_writer_llm(api_key=str(api_key).strip(), temperature=0.4)
+        domain_key = business_profile.get("industry_domain", "tech")
+        strategy = DomainStrategyFactory.get_strategy(domain_key)
         
         # 1. Determine target block and surrounding context
         target_block = ""
@@ -111,8 +114,8 @@ class SurgicalTextEditor:
         # 2. Build prompt with full article context
         prompt = SURGICAL_REFINEMENT_PROMPT.format(
             business_name=business_profile.get("business_name", "Business"),
-            industry_domain=business_profile.get("industry_domain", "tech"),
-            brand_tone=business_profile.get("brand_tone", "Authoritative and practical"),
+            industry_domain=domain_key,
+            brand_tone=business_profile.get("brand_tone", strategy.target_voice_instructions),
             surrounding_context=full_markdown,
             target_text=target_block,
             instruction=instruction
@@ -130,6 +133,14 @@ class SurgicalTextEditor:
         if rewritten_slice.endswith("```"):
             rewritten_slice = rewritten_slice[:-3]
         rewritten_slice = rewritten_slice.strip()
+
+        # Enforce domain code block rule: sanitize if non-technical domain
+        if not getattr(strategy, "allow_code_blocks", False):
+            def unwrap_code(match):
+                inner = match.group(1).strip()
+                return f"\n\n{inner}\n\n"
+            rewritten_slice = re.sub(r'```(?:[a-zA-Z0-9_-]+)?\s*\n([\s\S]*?)\n```', unwrap_code, rewritten_slice)
+            rewritten_slice = re.sub(r'```', '', rewritten_slice)
 
         # 3. Splice rewritten slice back into the document
         if scope == "section" and target_heading:

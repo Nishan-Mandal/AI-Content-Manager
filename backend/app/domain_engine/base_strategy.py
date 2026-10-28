@@ -24,3 +24,11 @@ class BaseDomainStrategy(ABC):
     def banned_cliches(self) -> List[str]:
         """List of domain-specific fluff and robotic phrases to ban."""
         pass
+
+    @property
+    def allow_code_blocks(self) -> bool:
+        """
+        Whether markdown code fences (```) and CLI/programming syntax are permitted.
+        Defaults to False to prevent codeblock pollution in non-technical articles.
+        """
+        return False

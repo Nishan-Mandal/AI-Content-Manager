@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Dict, Any, List, Optional
 from langchain_core.messages import HumanMessage
 from app.agents.base_node import BaseAgentNode
@@ -20,6 +21,21 @@ class SectionWriterNode(BaseAgentNode):
     @property
     def progress_percentage(self) -> int:
         return 60
+
+    def _sanitize_non_technical_markdown(self, markdown_text: str) -> str:
+        """
+        Unwraps or strips any stray code blocks (```) from non-technical articles,
+        ensuring that pricing, lists, addresses, and tips remain clean prose/tables.
+        """
+        def unwrap_code(match):
+            inner = match.group(1).strip()
+            return f"\n\n{inner}\n\n"
+
+        # Match ```lang ... ``` and unwrap inner content
+        sanitized = re.sub(r'```(?:[a-zA-Z0-9_-]+)?\s*\n([\s\S]*?)\n```', unwrap_code, markdown_text)
+        # Clean any remaining stray backtick fences
+        sanitized = re.sub(r'```', '', sanitized)
+        return sanitized
 
     def _format_blueprint_for_writer(
         self, 
@@ -127,6 +143,7 @@ class SectionWriterNode(BaseAgentNode):
             banned_cliches=", ".join(strategy.banned_cliches),
             business_name=business.get("business_name", "Business"),
             domain=business.get("domain", "business.io"),
+            industry_domain=domain_key,
             target_audience=business.get("target_audience", "Industry Practitioners"),
             brand_cta=business.get("brand_cta", "Learn more on our platform"),
             research_notes=research_notes if research_notes else "Incorporate industry benchmarks and standards.",
@@ -141,7 +158,7 @@ class SectionWriterNode(BaseAgentNode):
         response = await llm.ainvoke([HumanMessage(content=writer_prompt)])
         draft_markdown = LLMFactory.extract_text_content(response.content).strip()
 
-        # Clean markdown fences if the model wrapped the response
+        # Clean outer markdown fences if the model wrapped the response
         if draft_markdown.startswith("```markdown"):
             draft_markdown = draft_markdown[11:]
         elif draft_markdown.startswith("```"):
@@ -149,6 +166,10 @@ class SectionWriterNode(BaseAgentNode):
         if draft_markdown.endswith("```"):
             draft_markdown = draft_markdown[:-3]
         draft_markdown = draft_markdown.strip()
+
+        # Enforce domain code block rule: sanitize if non-technical domain
+        if not getattr(strategy, "allow_code_blocks", False):
+            draft_markdown = self._sanitize_non_technical_markdown(draft_markdown)
 
         # Fail-safe: ensure hero image tag is present in markdown
         if hero_image_url and hero_image_url not in draft_markdown:

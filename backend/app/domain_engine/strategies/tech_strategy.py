@@ -21,3 +21,7 @@ class TechStrategy(BaseDomainStrategy):
             "in today's fast-paced digital world", "delve into", "game-changer", "seamless integration",
             "cutting-edge solution", "unlock the power of", "a testament to", "paradigm shift"
         ]
+
+    @property
+    def allow_code_blocks(self) -> bool:
+        return True
