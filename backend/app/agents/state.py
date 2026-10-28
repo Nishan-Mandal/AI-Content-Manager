@@ -32,10 +32,8 @@ class BlogState(TypedDict, total=False):
     review_audit: Optional[ReviewAuditSchema]
     review_iteration: int
     
-    # Final Presentation & SEO
+    # Final Presentation
     final_markdown: str
-    final_html: str
-    seo_metadata: Dict[str, Any]
     
     # Error & Status
     error: Optional[str]

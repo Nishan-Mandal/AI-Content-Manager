@@ -39,7 +39,6 @@ class ArticleRepository(BaseRepository):
                 "article_id": article_id,
                 "title": article_data.get("title", ""),
                 "content_markdown": article_data.get("content_markdown", ""),
-                "content_html": article_data.get("content_html", ""),
                 "modified_by": modified_by,
                 "change_summary": change_summary,
                 "created_at": datetime.now(timezone.utc).isoformat()
@@ -80,7 +79,6 @@ class ArticleRepository(BaseRepository):
         updated_data = {
             "title": target.get("title"),
             "content_markdown": target.get("content_markdown"),
-            "content_html": target.get("content_html"),
             "current_version": new_version,
             "updated_at": datetime.now(timezone.utc).isoformat()
         }

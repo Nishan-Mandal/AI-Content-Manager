@@ -54,14 +54,12 @@ class RefinementService:
             target_text=req.target_text
         )
 
-        updated_html = markdown_sync.render_html(updated_markdown)
         reading_time = markdown_sync.calculate_reading_time(updated_markdown)
         new_version = article.get("current_version", 1) + 1
         now = datetime.now(timezone.utc).isoformat()
 
         update_payload = {
             "content_markdown": updated_markdown,
-            "content_html": updated_html,
             "reading_time_minutes": reading_time,
             "current_version": new_version,
             "updated_at": now
@@ -85,7 +83,7 @@ class RefinementService:
 
     async def patch_article(self, article_id: str, req: ArticlePatchRequest) -> ArticleResponse:
         """
-        Manually updates specified fields (title, markdown, excerpt, SEO) and creates a version snapshot.
+        Manually updates specified fields (title, description, markdown) and creates a version snapshot.
         """
         article = await self.article_repo.get_by_id(article_id)
         if not article:
@@ -101,9 +99,8 @@ class RefinementService:
         if not update_payload:
             return ArticleResponse(**article)
 
-        # Re-render HTML if markdown changed
+        # Recalculate reading time if markdown changed
         if "content_markdown" in update_payload:
-            update_payload["content_html"] = markdown_sync.render_html(update_payload["content_markdown"])
             update_payload["reading_time_minutes"] = markdown_sync.calculate_reading_time(update_payload["content_markdown"])
 
         # Re-sync title slug if title changed

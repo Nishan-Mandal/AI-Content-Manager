@@ -6,7 +6,7 @@ from app.core.logger import logger
 
 class WebhookNotifierNode(BaseAgentNode):
     """
-    Final pipeline node that sends a fire-and-forget completion event
+    Final pipeline node that dispatches the article completion event
     to the client's webhook_url if specified in BlogState.
     """
 
@@ -45,16 +45,21 @@ class WebhookNotifierNode(BaseAgentNode):
             "status": "completed"
         }
 
+        # 35.0s timeout to comfortably accommodate Cloud Functions / serverless cold starts
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=35.0) as client:
                 response = await client.post(str(webhook_url), json=payload)
-                summary = f"Notified {webhook_url} (HTTP {response.status_code})"
+                if response.status_code >= 400:
+                    raise RuntimeError(
+                        f"Webhook endpoint returned HTTP {response.status_code}: {response.text[:200]}"
+                    )
+                
+                summary = f"Delivered webhook to {webhook_url} (HTTP {response.status_code})"
                 logger.info(f"[WebhookNotifier] {summary}")
+                return {
+                    f"{self.step_name}_summary": summary
+                }
         except Exception as e:
-            # Catch errors so webhook delivery issues never fail the article generation
-            summary = f"Webhook failed: {str(e)}"
-            logger.warning(f"[WebhookNotifier] Failed to notify {webhook_url}: {e}")
-
-        return {
-            f"{self.step_name}_summary": summary
-        }
+            err_msg = f"{type(e).__name__}: {str(e)}" if str(e) else f"{type(e).__name__} (Connection timeout / unreachable)"
+            logger.error(f"[WebhookNotifier] Webhook delivery failed: {err_msg}")
+            raise RuntimeError(f"Webhook delivery failed for {webhook_url} ({err_msg})") from e

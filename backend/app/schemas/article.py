@@ -1,18 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 from datetime import datetime
-from app.schemas.review import ReviewAuditSchema
-
-class ResearchCitation(BaseModel):
-    source_name: str
-    url: str
-    snippet: Optional[str] = None
-
-class SEOMetadata(BaseModel):
-    meta_title: str
-    meta_description: str
-    focus_keywords: List[str] = Field(default_factory=list)
-    schema_json_ld: Dict[str, Any] = Field(default_factory=dict)
 
 class ArticleGenerateRequest(BaseModel):
     business_id: str = Field(..., description="Registered Business ID")
@@ -31,26 +19,21 @@ class JobAcceptedResponse(BaseModel):
 
 class ArticlePatchRequest(BaseModel):
     title: Optional[str] = None
+    description: Optional[str] = None
     content_markdown: Optional[str] = None
-    excerpt: Optional[str] = None
-    meta_title: Optional[str] = None
-    meta_description: Optional[str] = None
 
 class ArticleResponse(BaseModel):
+    model_config = {"extra": "ignore"}
+
     article_id: str
     business_id: str
     status: str = "completed" # "processing" | "completed" | "failed"
     title: str
     slug: str
+    description: str
     reading_time_minutes: int
-    excerpt: str
     hero_image_url: Optional[str] = None
-    article_images: List[Dict[str, Any]] = Field(default_factory=list)
     content_markdown: str
-    content_html: str
-    citations: List[ResearchCitation] = Field(default_factory=list)
-    seo: SEOMetadata
-    review_audit: Optional[ReviewAuditSchema] = None
     current_version: int = 1
     created_at: datetime
     updated_at: datetime

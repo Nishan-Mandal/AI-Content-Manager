@@ -9,7 +9,6 @@ from app.agents.nodes.image_agent import ImageAgentNode
 from app.agents.nodes.section_writer import SectionWriterNode
 from app.agents.nodes.auto_reviewer import AutoReviewerNode
 from app.agents.nodes.refiner_agent import RefinerAgentNode
-from app.agents.nodes.seo_critic_agent import SEOCriticNode
 from app.agents.nodes.persister_agent import PersisterNode
 from app.agents.nodes.webhook_notifier import WebhookNotifierNode
 from app.core.logger import logger
@@ -26,16 +25,16 @@ class BlogGenerationGraphBuilder:
         iteration = state.get("review_iteration", 0)
 
         if not audit:
-            logger.warning("[GraphRouter] No review audit present. Bypassing to SEO/Persister.")
-            return "proceed_to_seo"
+            logger.warning("[GraphRouter] No review audit present. Bypassing to Persister.")
+            return "proceed_to_persister"
 
         if audit.passed_auto_review:
-            logger.info(f"[GraphRouter] Quality approved (Score: {audit.overall_score}/10). Proceeding to SEO.")
-            return "proceed_to_seo"
+            logger.info(f"[GraphRouter] Quality approved (Score: {audit.overall_score}/10). Proceeding to Persister.")
+            return "proceed_to_persister"
 
         if iteration >= 2:
             logger.warning(f"[GraphRouter] Circuit Breaker reached (iteration {iteration}). Finalizing best draft.")
-            return "proceed_to_seo"
+            return "proceed_to_persister"
 
         logger.info(f"[GraphRouter] Score {audit.overall_score}/10 < 8.5. Routing to Surgical Refiner.")
         return "refine_draft"
@@ -44,7 +43,8 @@ class BlogGenerationGraphBuilder:
     def build(cls):
         builder = StateGraph(BlogState)
 
-        # Retry policy for LLM and network operations (3 attempts with exponential backoff)
+        # 1. Retry policies tailored by workload type
+        # LLM generation policy (3 attempts for rate-limits / JSON output slips)
         llm_retry_policy = RetryPolicy(
             max_attempts=3,
             initial_interval=1.0,
@@ -52,18 +52,42 @@ class BlogGenerationGraphBuilder:
             jitter=True
         )
 
-        # 1. Register Active Nodes with Retry Policies
+        # External Search APIs policy (3 attempts for transient web/image search blips)
+        search_retry_policy = RetryPolicy(
+            max_attempts=3,
+            initial_interval=1.0,
+            backoff_factor=2.0,
+            jitter=True
+        )
+
+        # Webhook delivery policy (3 attempts with 2s initial delay for serverless cold-starts)
+        webhook_retry_policy = RetryPolicy(
+            max_attempts=3,
+            initial_interval=2.0,
+            backoff_factor=2.0,
+            jitter=True
+        )
+
+        # 2. Register Active Nodes with Appropriate Policies
+        # Database read: no retry (fail fast if business not found or missing credentials)
         builder.add_node("context_loader", ContextLoaderNode())
+
+        # LLM nodes
         builder.add_node("topic_discovery", TopicDiscoveryNode(), retry_policy=llm_retry_policy)
-        builder.add_node("research_agent", ResearchAgentNode(), retry_policy=llm_retry_policy)
         builder.add_node("outline_architect", OutlineArchitectNode(), retry_policy=llm_retry_policy)
-        builder.add_node("image_agent", ImageAgentNode(), retry_policy=llm_retry_policy)
         builder.add_node("section_writer", SectionWriterNode(), retry_policy=llm_retry_policy)
         builder.add_node("auto_reviewer", AutoReviewerNode(), retry_policy=llm_retry_policy)
         builder.add_node("refiner_agent", RefinerAgentNode(), retry_policy=llm_retry_policy)
-        builder.add_node("seo_critic", SEOCriticNode(), retry_policy=llm_retry_policy)
-        builder.add_node("persister", PersisterNode(), retry_policy=llm_retry_policy)
-        builder.add_node("webhook_notifier", WebhookNotifierNode())
+
+        # External search API nodes
+        builder.add_node("research_agent", ResearchAgentNode(), retry_policy=search_retry_policy)
+        builder.add_node("image_agent", ImageAgentNode(), retry_policy=search_retry_policy)
+
+        # Database write: no graph retry (Firestore SDK natively handles gRPC retries; fails fast on schema/auth errors)
+        builder.add_node("persister", PersisterNode())
+
+        # Outbound HTTP webhook notification
+        builder.add_node("webhook_notifier", WebhookNotifierNode(), retry_policy=webhook_retry_policy)
 
         # 2. Add Sequential Edges
         builder.add_edge(START, "context_loader")
@@ -79,14 +103,13 @@ class BlogGenerationGraphBuilder:
             "auto_reviewer",
             cls._route_after_review,
             {
-                "proceed_to_seo": "seo_critic",
+                "proceed_to_persister": "persister",
                 "refine_draft": "refiner_agent"
             }
         )
         builder.add_edge("refiner_agent", "auto_reviewer")
 
         # 4. Final Processing & Publishing Edges
-        builder.add_edge("seo_critic", "persister")
         builder.add_edge("persister", "webhook_notifier")
         builder.add_edge("webhook_notifier", END)
 

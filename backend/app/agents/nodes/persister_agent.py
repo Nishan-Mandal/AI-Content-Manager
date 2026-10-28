@@ -1,4 +1,4 @@
-from typing import Dict, Any
+from typing import Dict, Any, List
 from app.agents.base_node import BaseAgentNode
 from app.agents.state import BlogState
 from app.repositories.article_repository import article_repository
@@ -22,42 +22,35 @@ class PersisterNode(BaseAgentNode):
         article_id = state["article_id"]
         business_id = state["business_id"]
         topic = state.get("chosen_topic", "Article")
-        final_markdown = state.get("final_markdown", state.get("draft_markdown", ""))
-        final_html = state.get("final_html", "")
-        citations = state.get("research_citations", [])
-        seo_data = state.get("seo_metadata", {})
-        audit = state.get("review_audit")
-
+        final_markdown = state.get("draft_markdown", "")
+        
+        # 1. Format URL slug, reading time, and clean description
         reading_time = markdown_sync.calculate_reading_time(final_markdown)
         slug = markdown_sync.generate_slug(topic)
-        excerpt = final_markdown.split('\n\n')[0][:200] if final_markdown else ""
+        description = final_markdown.split('\n\n')[0][:250] if final_markdown else f"Comprehensive guide to {topic}."
 
         hero_image_url = state.get("hero_image_url")
-        article_images = state.get("article_images", [])
 
+        # 2. Clean article document (stores only final Markdown, no separate image results or HTML conversion)
         article_payload = {
             "article_id": article_id,
             "business_id": business_id,
             "status": "completed",
             "title": topic,
             "slug": slug,
+            "description": description,
             "hero_image_url": hero_image_url,
-            "article_images": article_images,
             "reading_time_minutes": reading_time,
-            "excerpt": excerpt,
-            "content_markdown": final_markdown,
-            "content_html": final_html,
-            "citations": citations,
-            "seo": seo_data,
-            "review_audit": audit.model_dump() if audit else None
+            "content_markdown": final_markdown
         }
 
-        # 1. Save complete article in Firestore
+        # 3. Save clean article in Firestore
         await article_repository.create_article(article_id, article_payload)
 
-        summary = f"Saved complete article to Firestore for business '{business_id}'"
+        summary = f"Saved clean article '{slug}' to Firestore for business '{business_id}'"
 
         return {
+            "final_markdown": final_markdown,
             "execution_completed": True,
             f"{self.step_name}_summary": summary
         }

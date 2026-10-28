@@ -90,11 +90,18 @@ class LogRepository(BaseRepository):
         }
         await self.update_doc(generation_id, payload)
 
-    async def fail_generation_log(self, generation_id: str, error_message: str):
+    async def fail_generation_log(
+        self,
+        generation_id: str,
+        error_message: str,
+        total_duration_sec: Optional[float] = None
+    ):
         now = datetime.now(timezone.utc).isoformat()
         payload = {
             "overall_status": "failed",
             "error_message": error_message,
+            "total_duration_sec": total_duration_sec,
+            "completed_at": now,
             "updated_at": now
         }
         await self.update_doc(generation_id, payload)

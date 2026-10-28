@@ -1,4 +1,5 @@
 import uuid
+import time
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from fastapi import BackgroundTasks, HTTPException, status
@@ -90,6 +91,7 @@ class ArticleService:
         Asynchronous background task runner that executes the compiled LangGraph pipeline.
         """
         logger.info(f"[BackgroundRunner] Starting LangGraph pipeline for article {article_id}")
+        start_time = time.time()
         initial_state = {
             "business_id": business_id,
             "article_id": article_id,
@@ -102,15 +104,32 @@ class ArticleService:
 
         try:
             result = await blog_graph.ainvoke(initial_state)
+            total_duration = round(time.time() - start_time, 2)
             if result and result.get("error"):
-                logger.error("[BackgroundRunner] Pipeline terminated with error: {}", result.get("error"))
-                await self.log_repo.fail_generation_log(generation_id, str(result.get("error")))
+                err_msg = str(result.get("error"))
+                logger.error("[BackgroundRunner] Pipeline terminated with error: {}", err_msg)
+                await self.log_repo.fail_generation_log(
+                    generation_id,
+                    err_msg,
+                    total_duration_sec=total_duration
+                )
+                await self.article_repo.update_doc(article_id, {"status": "failed"})
             else:
                 logger.info(f"[BackgroundRunner] LangGraph pipeline finished successfully for article {article_id}")
-                await self.log_repo.complete_generation_log(generation_id)
+                await self.log_repo.complete_generation_log(
+                    generation_id,
+                    total_duration_sec=total_duration
+                )
         except Exception as e:
-            logger.error(f"[BackgroundRunner] Fatal exception during pipeline execution: {e}", exc_info=True)
-            await self.log_repo.fail_generation_log(generation_id, str(e))
+            total_duration = round(time.time() - start_time, 2)
+            err_msg = f"{type(e).__name__}: {str(e)}" if str(e) else type(e).__name__
+            logger.error(f"[BackgroundRunner] Fatal exception during pipeline execution: {err_msg}", exc_info=True)
+            await self.log_repo.fail_generation_log(
+                generation_id,
+                err_msg,
+                total_duration_sec=total_duration
+            )
+            await self.article_repo.update_doc(article_id, {"status": "failed"})
 
     async def get_generation_status(self, generation_id: str) -> Optional[GenerationStatusResponse]:
         """

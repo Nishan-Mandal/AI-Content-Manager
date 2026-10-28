@@ -40,8 +40,7 @@ class BaseAgentNode(ABC):
             step_name=self.step_name,
             display_name=self.display_name,
             status="in_progress",
-            started_at=start_iso,
-            progress_percentage=self.progress_percentage
+            started_at=start_iso
         )
 
         try:
@@ -54,7 +53,7 @@ class BaseAgentNode(ABC):
 
             logger.success(f"[{self.display_name}] Completed in {duration}s")
 
-            # Record step as completed in Firestore
+            # Record step as completed in Firestore with updated progress percentage
             await log_repository.record_step(
                 generation_id=generation_id,
                 step_name=self.step_name,
@@ -62,7 +61,8 @@ class BaseAgentNode(ABC):
                 status="completed",
                 summary=summary,
                 completed_at=end_iso,
-                duration_sec=duration
+                duration_sec=duration,
+                progress_percentage=self.progress_percentage
             )
 
             return updates
@@ -70,14 +70,15 @@ class BaseAgentNode(ABC):
         except Exception as e:
             duration = round(time.time() - start_time, 2)
             end_iso = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-            logger.error(f"[{self.display_name}] Failed: {e}")
+            err_msg = f"{type(e).__name__}: {str(e)}" if str(e) else type(e).__name__
+            logger.error(f"[{self.display_name}] Failed: {err_msg}")
 
             await log_repository.record_step(
                 generation_id=generation_id,
                 step_name=self.step_name,
                 display_name=self.display_name,
                 status="failed",
-                summary=f"Error: {str(e)}",
+                summary=f"Failed: {err_msg}",
                 completed_at=end_iso,
                 duration_sec=duration
             )

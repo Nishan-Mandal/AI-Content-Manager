@@ -57,7 +57,7 @@ Your mission is to design an exhaustive, publication-grade article blueprint tha
    - Distribute the specific data points, benchmark figures, and citations from the research notes across the relevant sections so that every section has empirical backing.
 
 4. **Strategic Structural Elements**:
-   - Intelligently assign high-value structural components (e.g. Markdown comparison tables, code/YAML snippets, step-by-step frameworks, calculation models, checklists) to specific sections where they clarify complex concepts.
+   - Intelligently assign high-value structural components (e.g. Markdown comparison tables, step-by-step frameworks, calculation models, checklists) to specific sections where they clarify complex concepts.
 
 5. **Key Takeaways & Engaging Opening Hook**:
    - Define an engaging opening hook that immediately resonates with the reader (welcoming, authentic, and local for lifestyle guides; sharp and high-signal for technical articles).
@@ -107,7 +107,7 @@ Banned Clichés for this domain: {banned_cliches}
 
 3. **Data Grounding & Structural Elements**:
    - Integrate the assigned research data points, statistics, and Markdown citation links into the prose.
-   - Render the assigned structural elements (Markdown tables, code/YAML snippets, step-by-step frameworks, checklists) directly in their respective sections.
+   - Render the assigned structural elements (Markdown tables, step-by-step frameworks, checklists) directly in their respective sections.
 
 4. **Natural Value-Driven Business CTA**:
    - Close with the planned CTA section, tying the insights directly into how {business_name} ({brand_cta}) solves the core challenge.

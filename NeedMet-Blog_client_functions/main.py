@@ -75,11 +75,23 @@ def receive_article_webhook(req: https_fn.Request) -> https_fn.Response:
         with httpx.Client(timeout=30.0) as client:
             res = client.get(f"{NEEDMET_BLOG_BASE_URL}/api/v1/articles/{article_id}")
             res.raise_for_status()
-            article = res.json()
+            raw_article = res.json()
+
+        # Sanitize for clean client database storage (no internal engine telemetry, citations, or SEO bloat)
+        clean_article = {
+            "article_id": raw_article.get("article_id", article_id),
+            "title": raw_article.get("title", ""),
+            "slug": raw_article.get("slug", ""),
+            "description": raw_article.get("description", ""),
+            "hero_image_url": raw_article.get("hero_image_url"),
+            "content_markdown": raw_article.get("content_markdown", ""),
+            "reading_time_minutes": raw_article.get("reading_time_minutes", 1),
+            "published_at": raw_article.get("created_at")
+        }
 
         # Save to business Firestore collection
-        get_db().collection(ARTICLES_COLLECTION).document(article_id).set(article, merge=True)
-        print(f"Successfully saved article '{article_id}' ({article.get('title')}) to Firestore.")
+        get_db().collection(ARTICLES_COLLECTION).document(article_id).set(clean_article, merge=True)
+        print(f"Successfully saved clean article '{article_id}' ({clean_article['title']}) to Firestore.")
 
         return https_fn.Response("Article saved successfully", status=200)
     except Exception as e:
