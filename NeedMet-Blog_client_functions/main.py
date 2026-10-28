@@ -33,7 +33,7 @@ def _trigger_generation():
     payload = {
         "business_id": BUSINESS_ID,
         "webhook_url": WEBHOOK_URL,
-        "word_count_target": 2000
+        "word_count_target": 1500
     }
     with httpx.Client(timeout=15.0) as client:
         res = client.post(f"{NEEDMET_BLOG_BASE_URL}/api/v1/articles/generate", json=payload)
@@ -86,7 +86,7 @@ def receive_article_webhook(req: https_fn.Request) -> https_fn.Response:
             "hero_image_url": raw_article.get("hero_image_url"),
             "content_markdown": raw_article.get("content_markdown", ""),
             "reading_time_minutes": raw_article.get("reading_time_minutes", 1),
-            "published_at": raw_article.get("created_at")
+            "created_at": raw_article.get("created_at")
         }
 
         # Save to business Firestore collection
