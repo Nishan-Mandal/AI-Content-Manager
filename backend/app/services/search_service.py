@@ -202,7 +202,7 @@ class SearchService:
 
         payload = {
             "q": query,
-            "num": min(max(1, num_results), 10)
+            "num": 10
         }
         headers = {
             "X-API-KEY": api_key,
@@ -223,19 +223,40 @@ class SearchService:
 
         data = res.json()
         raw_images = data.get("images", [])
-        images: List[Dict[str, Any]] = []
+        valid_ratio_images: List[Dict[str, Any]] = []
+        fallback_images: List[Dict[str, Any]] = []
 
-        for item in raw_images[:num_results]:
+        for item in raw_images:
             img_url = item.get("imageUrl") or item.get("thumbnailUrl")
             title = item.get("title", query)
             source = item.get("source") or item.get("domain") or "Google Images"
-            if img_url:
-                images.append({
-                    "url": img_url,
-                    "alt": title[:150],
-                    "caption": f"Source: {source}",
-                    "source": "Google Images (via Serper)"
-                })
+            w = item.get("imageWidth") or item.get("width")
+            h = item.get("imageHeight") or item.get("height")
+
+            if not img_url:
+                continue
+
+            entry = {
+                "url": img_url,
+                "alt": title[:150],
+                "caption": f"Source: {source}",
+                "source": "Google Images (via Serper)",
+                "width": w,
+                "height": h
+            }
+
+            # Filter for standard social & web aspect ratios (Instagram requires 0.8 <= w/h <= 1.91)
+            if w and h and h > 0:
+                ratio = w / h
+                if 0.8 <= ratio <= 1.91:
+                    valid_ratio_images.append(entry)
+                else:
+                    fallback_images.append(entry)
+            else:
+                valid_ratio_images.append(entry)
+
+        # Prioritize valid aspect ratio images, falling back to others if none match
+        images = (valid_ratio_images + fallback_images)[:num_results]
 
         if not images:
             raise RuntimeError(f"[SearchService:Serper] No image results found on Google Images for query: '{query}'.")
@@ -275,19 +296,39 @@ class SearchService:
 
         data = res.json()
         raw_images = data.get("images_results", [])
-        images: List[Dict[str, Any]] = []
+        valid_ratio_images: List[Dict[str, Any]] = []
+        fallback_images: List[Dict[str, Any]] = []
 
-        for item in raw_images[:num_results]:
+        for item in raw_images:
             img_url = item.get("original") or item.get("thumbnail")
             title = item.get("title", query)
             source = item.get("source") or "Google Images"
-            if img_url:
-                images.append({
-                    "url": img_url,
-                    "alt": title[:150],
-                    "caption": f"Source: {source}",
-                    "source": "Google Images (via SerpApi)"
-                })
+            w = item.get("original_width") or item.get("width")
+            h = item.get("original_height") or item.get("height")
+
+            if not img_url:
+                continue
+
+            entry = {
+                "url": img_url,
+                "alt": title[:150],
+                "caption": f"Source: {source}",
+                "source": "Google Images (via SerpApi)",
+                "width": w,
+                "height": h
+            }
+
+            # Filter for standard social & web aspect ratios (Instagram requires 0.8 <= w/h <= 1.91)
+            if w and h and h > 0:
+                ratio = w / h
+                if 0.8 <= ratio <= 1.91:
+                    valid_ratio_images.append(entry)
+                else:
+                    fallback_images.append(entry)
+            else:
+                valid_ratio_images.append(entry)
+
+        images = (valid_ratio_images + fallback_images)[:num_results]
 
         if not images:
             raise RuntimeError(f"[SearchService:SerpApi] No image results found on Google Images for query: '{query}'.")

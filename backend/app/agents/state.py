@@ -32,8 +32,15 @@ class BlogState(TypedDict, total=False):
     review_audit: Optional[ReviewAuditSchema]
     review_iteration: int
     
-    # Final Presentation
+    # Final Presentation & Publication
+    slug: str
+    article_url: str
     final_markdown: str
+
+    # Social Media Automation
+    social_platforms: Optional[List[str]]
+    social_media_posts: Optional[Dict[str, Any]]
+    social_posting_results: Optional[Dict[str, Any]]
     
     # Error & Status
     error: Optional[str]

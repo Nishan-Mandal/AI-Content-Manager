@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
-from typing import List, Optional, Literal
+from typing import List, Optional, Literal, Dict, Any
 from datetime import datetime
+from app.schemas.social import AllowedSocialPlatform, SocialCredentials
 
 AllowedIndustryDomain = Literal["tech", "fintech", "health", "b2b_saas", "d2c"]
 
@@ -16,6 +17,14 @@ class BusinessBase(BaseModel):
     brand_cta: Optional[str] = Field(None, description="Custom promotional call to action")
     content_pillars: List[str] = Field(default_factory=list, description="Core thematic content pillars")
     gemini_api_key: Optional[str] = Field(None, description="Custom Google Gemini API key provided by the business")
+    social_platforms: List[AllowedSocialPlatform] = Field(
+        default_factory=list,
+        description="Active platforms: ['facebook', 'instagram', 'linkedin']. Empty list disables posting."
+    )
+    social_credentials: Optional[SocialCredentials] = Field(
+        default=None,
+        description="Encrypted or stored API credentials for automated social media posting"
+    )
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod
@@ -37,6 +46,8 @@ class BusinessUpdate(BaseModel):
     brand_cta: Optional[str] = None
     content_pillars: Optional[List[str]] = None
     gemini_api_key: Optional[str] = None
+    social_platforms: Optional[List[AllowedSocialPlatform]] = None
+    social_credentials: Optional[SocialCredentials] = None
 
     @field_validator("gemini_api_key", mode="before")
     @classmethod

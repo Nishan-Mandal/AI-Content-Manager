@@ -89,6 +89,13 @@ def receive_article_webhook(req: https_fn.Request) -> https_fn.Response:
             "created_at": raw_article.get("created_at")
         }
 
+        if raw_article.get("article_url"):
+            clean_article["article_url"] = raw_article.get("article_url")
+        if raw_article.get("social_media_posts"):
+            clean_article["social_media_posts"] = raw_article.get("social_media_posts")
+        if raw_article.get("social_posting_results"):
+            clean_article["social_posting_results"] = raw_article.get("social_posting_results")
+
         # Save to business Firestore collection
         get_db().collection(ARTICLES_COLLECTION).document(article_id).set(clean_article, merge=True)
         print(f"Successfully saved clean article '{article_id}' ({clean_article['title']}) to Firestore.")

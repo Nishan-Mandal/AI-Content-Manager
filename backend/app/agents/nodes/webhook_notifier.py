@@ -41,7 +41,11 @@ class WebhookNotifierNode(BaseAgentNode):
             "generation_id": generation_id,
             "business_id": business_id,
             "title": topic,
+            "slug": state.get("slug"),
+            "article_url": state.get("article_url"),
             "hero_image_url": hero_image_url,
+            "social_media_posts": state.get("social_media_posts", {}),
+            "social_posting_results": state.get("social_posting_results", {}),
             "status": "completed"
         }
 

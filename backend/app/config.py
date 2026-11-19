@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     APP_ENV: str
     PORT: int = 8080
     DEBUG: Optional[bool] = None
+    SERVER_BASE_URL: str = "https://needmet-blog-engine-772739477079.us-central1.run.app"
 
     # LangSmith Tracing & Observability
     LANGCHAIN_TRACING_V2: Optional[bool] = None

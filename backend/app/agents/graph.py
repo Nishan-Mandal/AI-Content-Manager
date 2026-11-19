@@ -10,6 +10,8 @@ from app.agents.nodes.section_writer import SectionWriterNode
 from app.agents.nodes.auto_reviewer import AutoReviewerNode
 from app.agents.nodes.refiner_agent import RefinerAgentNode
 from app.agents.nodes.persister_agent import PersisterNode
+from app.agents.nodes.social_content_generator import SocialContentGeneratorNode
+from app.agents.nodes.social_media_publisher import SocialMediaPublisherNode
 from app.agents.nodes.webhook_notifier import WebhookNotifierNode
 from app.core.logger import logger
 
@@ -86,6 +88,10 @@ class BlogGenerationGraphBuilder:
         # Database write: no graph retry (Firestore SDK natively handles gRPC retries; fails fast on schema/auth errors)
         builder.add_node("persister", PersisterNode())
 
+        # Social media generation and publishing
+        builder.add_node("social_content_generator", SocialContentGeneratorNode(), retry_policy=llm_retry_policy)
+        builder.add_node("social_media_publisher", SocialMediaPublisherNode(), retry_policy=search_retry_policy)
+
         # Outbound HTTP webhook notification
         builder.add_node("webhook_notifier", WebhookNotifierNode(), retry_policy=webhook_retry_policy)
 
@@ -110,7 +116,9 @@ class BlogGenerationGraphBuilder:
         builder.add_edge("refiner_agent", "auto_reviewer")
 
         # 4. Final Processing & Publishing Edges
-        builder.add_edge("persister", "webhook_notifier")
+        builder.add_edge("persister", "social_content_generator")
+        builder.add_edge("social_content_generator", "social_media_publisher")
+        builder.add_edge("social_media_publisher", "webhook_notifier")
         builder.add_edge("webhook_notifier", END)
 
         logger.info("LangGraph BlogGenerationGraph compiled successfully")

@@ -99,6 +99,7 @@ class ArticleService:
             "user_target_keyword": req_data.get("target_keyword"),
             "word_count_target": req_data.get("word_count_target", 2000),
             "webhook_url": req_data.get("webhook_url"),
+            "social_platforms": req_data.get("social_platforms"),
             "review_iteration": 0
         }
 

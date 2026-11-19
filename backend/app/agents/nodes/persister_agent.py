@@ -30,14 +30,19 @@ class PersisterNode(BaseAgentNode):
         description = final_markdown.split('\n\n')[0][:250] if final_markdown else f"Comprehensive guide to {topic}."
 
         hero_image_url = state.get("hero_image_url")
+        business_profile = state.get("business_profile", {})
+        domain = business_profile.get("domain", "needmet.in").strip().rstrip("/")
+        clean_domain = domain if domain.startswith("http") else f"https://{domain}"
+        article_url = f"{clean_domain}/blog/{article_id}/{slug}"
 
-        # 2. Clean article document (stores only final Markdown, no separate image results or HTML conversion)
+        # 2. Clean article document (stores only final Markdown, hero image, and canonical backlink URL)
         article_payload = {
             "article_id": article_id,
             "business_id": business_id,
             "status": "completed",
             "title": topic,
             "slug": slug,
+            "article_url": article_url,
             "description": description,
             "hero_image_url": hero_image_url,
             "reading_time_minutes": reading_time,
@@ -50,6 +55,8 @@ class PersisterNode(BaseAgentNode):
         summary = f"Saved clean article '{slug}' to Firestore for business '{business_id}'"
 
         return {
+            "slug": slug,
+            "article_url": article_url,
             "final_markdown": final_markdown,
             "execution_completed": True,
             f"{self.step_name}_summary": summary
