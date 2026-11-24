@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     SERPAPI_API_KEY: Optional[str] = None
     ENABLE_IMAGE_SEARCH: bool = True
 
+    # AI Image Generation Configuration
+    IMAGEN_MODEL: str = "gemini-2.5-flash-image"
+    IMAGEN_FALLBACK_MODEL: str = "gemini-3.1-flash-lite-image"
+    ENABLE_IMAGE_GENERATION: bool = True
+
     # Firebase Admin Configuration
     FIREBASE_PROJECT_ID: Optional[str] = None
     FIREBASE_STORAGE_BUCKET: Optional[str] = None

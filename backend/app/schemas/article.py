@@ -34,6 +34,7 @@ class ArticleResponse(BaseModel):
     description: str
     reading_time_minutes: int
     hero_image_url: Optional[str] = None
+    article_images: Optional[List[Dict[str, Any]]] = None
     article_url: Optional[str] = None
     content_markdown: str
     social_media_posts: Optional[Dict[str, Any]] = None

@@ -30,6 +30,7 @@ class PersisterNode(BaseAgentNode):
         description = final_markdown.split('\n\n')[0][:250] if final_markdown else f"Comprehensive guide to {topic}."
 
         hero_image_url = state.get("hero_image_url")
+        article_images = state.get("article_images", [])
         business_profile = state.get("business_profile", {})
         domain = business_profile.get("domain", "needmet.in").strip().rstrip("/")
         clean_domain = domain if domain.startswith("http") else f"https://{domain}"
@@ -45,6 +46,7 @@ class PersisterNode(BaseAgentNode):
             "article_url": article_url,
             "description": description,
             "hero_image_url": hero_image_url,
+            "article_images": article_images,
             "reading_time_minutes": reading_time,
             "content_markdown": final_markdown
         }

@@ -68,10 +68,10 @@ class SectionWriterNode(BaseAgentNode):
             blueprint_lines.append("### VISUAL ASSET EMBEDDING (MUST EMBED EXACT MARKDOWN):")
             blueprint_lines.append(f"- Hero Image: ![{h1}]({hero_image_url}) (Embed directly following the Key Takeaways)")
             for img in (article_images or []):
-                if img.get("type") == "section" and img.get("url"):
+                if img.get("type") in ("section", "content") and img.get("url"):
                     sec_name = img.get("section_heading", "Relevant Section")
                     alt_desc = img.get("alt", sec_name)
-                    blueprint_lines.append(f"- Section Visual: ![{alt_desc}]({img['url']}) (Embed within section '{sec_name}')")
+                    blueprint_lines.append(f"- Content Visual: ![{alt_desc}]({img['url']}) (Embed within section '{sec_name}')")
             blueprint_lines.append("")
 
         blueprint_lines.append("### SECTION-BY-SECTION ROADMAP & EXECUTION SPECS:")
