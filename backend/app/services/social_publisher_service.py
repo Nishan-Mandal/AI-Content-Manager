@@ -2,6 +2,8 @@ import httpx
 import asyncio
 import re
 from typing import Dict, Any, Optional
+from app.config import settings
+from urllib.parse import quote
 from app.core.logger import logger
 
 class SocialPublisherService:
@@ -127,7 +129,7 @@ class SocialPublisherService:
                         ratio = round(w / h, 2) if h else 1.0
                         is_jpeg = (im.format or "").upper() in ("JPEG", "JPG")
                         if ratio < 0.8 or ratio > 1.91 or not is_jpeg:
-                            from urllib.parse import quote
+                            
                             base_url = getattr(settings, "SERVER_BASE_URL", "").rstrip("/")
                             if not base_url:
                                 base_url = "https://needmet-blog-engine-772739477079.us-central1.run.app"
