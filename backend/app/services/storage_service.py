@@ -44,8 +44,9 @@ class StorageService:
             logger.warning(f"[StorageService] Pillow optimization skipped: {e}. Uploading raw bytes.")
             final_bytes = image_bytes
 
-        # 2. Upload to Firebase Storage Bucket
+        # 2. Upload to Firebase Storage Bucket with immutable CDN caching
         blob = bucket.blob(destination_path)
+        blob.cache_control = "public, max-age=31536000, immutable"
         
         # 3. Attach a unique download token in metadata (Firebase standard for public tokens)
         download_token = str(uuid.uuid4())
@@ -55,12 +56,6 @@ class StorageService:
         }
 
         blob.upload_from_string(final_bytes, content_type=content_type)
-        
-        # Safe attempt at make_public (passes gracefully under Uniform Bucket-Level Access)
-        try:
-            blob.make_public()
-        except Exception:
-            pass
 
         # 4. Construct the standard Firebase Storage CDN download URL
         encoded_path = urllib.parse.quote(blob.name, safe="")

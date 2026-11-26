@@ -1,5 +1,6 @@
 import httpx
 import asyncio
+import re
 from typing import Dict, Any, Optional
 from app.core.logger import logger
 
@@ -30,9 +31,16 @@ class SocialPublisherService:
         Publishes a photo post with caption and backlink to a Facebook Page.
         """
         target_link = cls.append_utm(article_url, "facebook")
-        full_caption = message
-        if target_link and target_link not in full_caption:
-            full_caption = f"{message}\n\nRead more: {target_link}"
+        # Strip any raw article_url or duplicate URLs the LLM may have included so the link appears exactly once
+        clean_message = message
+        if article_url:
+            clean_message = re.sub(
+                rf"(?:Read more:\s*)?{re.escape(article_url)}(?:\?[^\s]*)?",
+                "",
+                clean_message,
+                flags=re.IGNORECASE,
+            ).strip()
+        full_caption = f"{clean_message}\n\nRead more: {target_link}" if target_link else clean_message
 
         # Resolve Page Access Token if a User Access Token was provided
         effective_token = access_token
@@ -98,6 +106,12 @@ class SocialPublisherService:
         if not image_url:
             raise ValueError("Instagram publishing requires a public image URL (hero_image_url).")
 
+        # Instagram captions do not support clickable links: strip any raw URLs and ensure a 'link in bio' CTA
+        clean_caption = re.sub(r"https?://\S+", "", caption).strip()
+        clean_caption = re.sub(r"\n{3,}", "\n\n", clean_caption)
+        if "bio" not in clean_caption.lower():
+            clean_caption = f"{clean_caption}\n\nRead the full guide — link in bio!"
+
         effective_image_url = image_url
 
         async with httpx.AsyncClient(timeout=35.0) as client:
@@ -111,15 +125,15 @@ class SocialPublisherService:
                     with Image.open(io.BytesIO(head_resp.content)) as im:
                         w, h = im.size
                         ratio = round(w / h, 2) if h else 1.0
-                        if ratio < 0.8 or ratio > 1.91:
+                        is_jpeg = (im.format or "").upper() in ("JPEG", "JPG")
+                        if ratio < 0.8 or ratio > 1.91 or not is_jpeg:
                             from urllib.parse import quote
                             base_url = getattr(settings, "SERVER_BASE_URL", "").rstrip("/")
                             if not base_url:
                                 base_url = "https://needmet-blog-engine-772739477079.us-central1.run.app"
                             effective_image_url = f"{base_url}/api/v1/media/crop?url={quote(image_url, safe='')}"
                             logger.info(
-                                f"[SocialPublisher] Image ratio {ratio} ({w}x{h}) outside Instagram [0.8, 1.91]. "
-                                f"Auto-routing to cropper: {effective_image_url}"
+                                f"[SocialPublisher] Image ({w}x{h}, ratio={ratio}, format={im.format}) routed to cropper/JPEG converter: {effective_image_url}"
                             )
             except Exception as e:
                 logger.debug(f"[SocialPublisher] Aspect ratio inspection skipped: {e}")
@@ -128,7 +142,7 @@ class SocialPublisherService:
             container_url = f"https://graph.facebook.com/v19.0/{ig_user_id}/media"
             c_resp = await client.post(container_url, data={
                 "image_url": effective_image_url,
-                "caption": caption,
+                "caption": clean_caption,
                 "access_token": access_token
             })
             c_data = c_resp.json()
@@ -203,6 +217,18 @@ class SocialPublisherService:
         Publishes an article share with commentary and UTM backlink to LinkedIn.
         """
         target_link = cls.append_utm(article_url, "linkedin")
+        # Ensure LinkedIn commentary includes the clickable tracked URL exactly once
+        clean_commentary = commentary
+        if article_url:
+            clean_commentary = re.sub(
+                rf"(?:Read more:\s*)?{re.escape(article_url)}(?:\?[^\s]*)?",
+                "",
+                clean_commentary,
+                flags=re.IGNORECASE,
+            ).strip()
+        if target_link:
+            clean_commentary = f"{clean_commentary}\n\nRead more: {target_link}"
+
         endpoint = "https://api.linkedin.com/v2/ugcPosts"
         headers = {
             "Authorization": f"Bearer {access_token}",
@@ -224,7 +250,7 @@ class SocialPublisherService:
             "lifecycleState": "PUBLISHED",
             "specificContent": {
                 "com.linkedin.ugc.ShareContent": {
-                    "shareCommentary": {"text": commentary},
+                    "shareCommentary": {"text": clean_commentary},
                     "shareMediaCategory": "ARTICLE" if has_link else "NONE",
                     "media": media_list
                 }

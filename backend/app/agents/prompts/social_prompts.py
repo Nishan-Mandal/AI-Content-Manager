@@ -18,7 +18,10 @@ For each requested platform, provide:
 1. `content`: A compelling, platform-tailored post:
    - Hook the reader with an attention-grabbing opening.
    - Share 2-3 actionable insights or core points drawn from the article structure.
-   - Include a clear call-to-action driving readers to the backlink ({article_url}). For Instagram, reference link in bio / article link.
+   - Platform-specific CTA & URL rules (STRICT):
+     * **Facebook**: Include a clear call-to-action with the exact article URL ({article_url}) once.
+     * **Instagram**: NEVER include any URL or website link (Instagram captions are not clickable). End with a "Link in bio" call-to-action (e.g., "Tap the link in our bio to read the full guide!").
+     * **LinkedIn**: Include a clear call-to-action with the exact article URL ({article_url}) once.
 2. `hashtags`: 3-5 relevant topic keywords (words only, without the '#' symbol).
 """
 

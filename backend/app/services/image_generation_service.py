@@ -12,69 +12,70 @@ from app.core.logger import logger
 class ImageGenerationService:
     """
     Dedicated generator for crafting AI visuals using Google models on Vertex AI
-    (gemini-2.5-flash-image / gemini-3.1-flash-lite-image / Imagen), dynamically
+    (gemini-3.1-flash-lite-image / gemini-2.5-flash-image / Imagen), dynamically
     optimizing prompts for editorial domain quality, and persisting images directly
     to Firebase Cloud Storage.
     """
 
+    _cached_credentials = None
+    _cached_credentials_path: Optional[str] = None
+
     @classmethod
     def _build_stylized_prompt(cls, topic_or_heading: str, domain: str = "general", is_hero: bool = True) -> str:
         """
-        Transforms an outline headline or topic query into a rich, photorealistic visual prompt,
-        tailored to the business industry domain and composition specs.
+        Transforms an outline headline or topic query into a concise, high-impact
+        editorial visual prompt tailored to the industry domain and composition specs.
         """
-        domain_lower = domain.lower()
+        domain_lower = (domain or "general").lower()
         if "tech" in domain_lower:
             domain_context = (
-                "modern enterprise tech command center or data center, sleek server hardware with subtle "
-                "cool-blue and amber LED indicators, clean glass partitions, minimal dark aesthetic"
+                "sleek modern tech command center, subtle cool-blue and warm amber rim lighting, "
+                "clean glass and dark architectural surfaces"
             )
         elif "fintech" in domain_lower:
             domain_context = (
-                "sunlit architectural executive office, sleek thin laptop displaying clean geometric "
-                "financial data charts, Scandinavian minimalist interior, warm natural lighting"
+                "sunlit minimalist executive workspace, clean geometric data visuals on a sleek display, "
+                "warm natural daylight"
             )
         elif "health" in domain_lower:
             domain_context = (
-                "pristine modern medical laboratory or clinical consultation suite, high-tech diagnostic "
-                "equipment, soft warm sterile lighting, empathetic and professional ambiance"
+                "pristine modern clinical or medical research suite, soft warm lighting, "
+                "empathetic human-centered atmosphere"
             )
         elif "d2c" in domain_lower or "retail" in domain_lower or "lifestyle" in domain_lower:
             domain_context = (
-                "authentic lifestyle editorial product tabletop, natural morning sunlight, warm organic textures, "
-                "earthy tones, commercial studio aesthetic"
+                "editorial lifestyle tabletop, warm natural morning sunlight, tactile organic textures, "
+                "rich earthy tones"
             )
-        else: # b2b, consulting, general
+        else:
             domain_context = (
-                "modern collaborative corporate boardroom, glass whiteboards, professional team members engaged in strategy, "
-                "natural bright office daylight, clean executive background"
+                "authentic real-world environment matching the subject, natural golden-hour or soft studio lighting, "
+                "clean uncluttered background"
             )
 
         composition = (
-            "cinematic wide-angle hero composition, ultra-photorealistic, high-end commercial editorial photography, "
-            "shot on Hasselblad 50mm f/2.8 lens, shallow depth of field, directional soft diffused studio lighting, "
-            "crisp focus, 8k resolution"
+            "striking wide-angle hero editorial photograph, strong focal subject with dramatic depth and contrast, "
+            "shallow depth of field, 50mm f/2.0 lens, crisp focus"
             if is_hero else
-            "editorial documentary photography, photorealistic detail, natural workplace textures, "
-            "soft ambient lighting, 50mm lens perspective, 8k resolution"
+            "editorial documentary photograph, crisp photorealistic detail, natural textures, "
+            "soft ambient lighting, 50mm lens"
         )
 
         clean_topic = topic_or_heading.replace("#", "").replace("*", "").strip()
-        prompt = (
-            f"Commercial editorial photograph illustrating the theme: {clean_topic}. "
-            f"Environment context: {domain_context}. "
-            f"Camera & lighting specs: {composition}. "
-            "Strictly no text, no typography, no letters, no words, no watermarks, no logos, no cartoon elements."
+        return (
+            f"Eye-catching commercial editorial photograph illustrating: {clean_topic}. "
+            f"Setting: {domain_context}. "
+            f"Style: {composition}. "
+            "No text, letters, words, watermarks, logos, or cartoons."
         )
-        return prompt
 
     @classmethod
     def _get_candidate_models(cls) -> List[str]:
         """Returns ordered list of candidate image models to try (primary -> fallback)."""
         models = [
-            getattr(settings, "IMAGEN_MODEL", "gemini-2.5-flash-image"),
-            "gemini-2.5-flash-image",
-            getattr(settings, "IMAGEN_FALLBACK_MODEL", "gemini-3.1-flash-lite-image"),
+            getattr(settings, "IMAGEN_MODEL", "gemini-3.1-flash-lite-image"),
+            "gemini-3.1-flash-lite-image",
+            getattr(settings, "IMAGEN_FALLBACK_MODEL", "gemini-2.5-flash-image"),
             "imagen-3.0-fast-generate-001"
         ]
         seen = set()
@@ -89,7 +90,7 @@ class ImageGenerationService:
     def _create_genai_client(cls, api_key: Optional[str] = None) -> genai.Client:
         """
         Initializes the GenAI client.
-        1. Uses serviceAccountKey credentials if the file exists (local dev / mounted secret).
+        1. Uses cached serviceAccountKey credentials if the file exists (local dev / mounted secret).
         2. On Google Cloud Run / GCP, automatically uses Vertex AI with Application Default Credentials (ADC).
         3. Falls back to API Key (Google AI Studio) if Vertex AI ADC is unavailable.
         """
@@ -97,15 +98,17 @@ class ImageGenerationService:
         project = settings.FIREBASE_PROJECT_ID or "ai-content-manager-c54ab"
 
         if os.path.exists(cred_path):
-            creds = service_account.Credentials.from_service_account_file(
-                cred_path,
-                scopes=["https://www.googleapis.com/auth/cloud-platform"]
-            )
+            if cls._cached_credentials is None or cls._cached_credentials_path != cred_path:
+                cls._cached_credentials = service_account.Credentials.from_service_account_file(
+                    cred_path,
+                    scopes=["https://www.googleapis.com/auth/cloud-platform"]
+                )
+                cls._cached_credentials_path = cred_path
             return genai.Client(
                 vertexai=True,
                 project=project,
-                location="us-central1",
-                credentials=creds
+                location="global",
+                credentials=cls._cached_credentials
             )
 
         # On Cloud Run, Google Application Default Credentials (ADC) are injected automatically
@@ -113,7 +116,7 @@ class ImageGenerationService:
             return genai.Client(
                 vertexai=True,
                 project=project,
-                location="us-central1"
+                location="global"
             )
         except Exception as e:
             logger.warning(f"[ImageGen] Vertex AI ADC initialization skipped/failed: {e}. Falling back to API Key.")
@@ -152,11 +155,17 @@ class ImageGenerationService:
         def _call_model(model_name: str) -> bytes:
             logger.info(f"[ImageGen] Requesting generation with model: {model_name}")
             
-            # Gemini Native Image Models (e.g. gemini-2.5-flash-image) use generate_content
+            # Gemini Native Image Models (e.g. gemini-3.1-flash-lite-image, gemini-2.5-flash-image)
             if "gemini" in model_name.lower():
                 response = client.models.generate_content(
                     model=model_name,
-                    contents=stylized_prompt
+                    contents=stylized_prompt,
+                    config=types.GenerateContentConfig(
+                        response_modalities=["IMAGE"],
+                        image_config=types.ImageConfig(
+                            aspect_ratio=aspect_ratio
+                        )
+                    )
                 )
                 if not response.candidates or not response.candidates[0].content or not response.candidates[0].content.parts:
                     raise RuntimeError(f"Model {model_name} returned no content parts.")
@@ -204,15 +213,24 @@ class ImageGenerationService:
                 f"[ImageGen] Google image generation failed across all candidate models. Last error: {last_error}"
             )
 
-        # 2. Upload directly to Firebase Storage
+        # 2. Upload directly to Firebase Storage (non-blocking)
+        # Keep hero as JPEG for 100% native social media API compatibility (Instagram/Facebook/LinkedIn);
+        # use WebP for in-article content visuals to minimize blog page payload.
         unique_id = uuid.uuid4().hex[:8]
-        filename = f"{image_type}_{unique_id}.jpg"
+        if is_hero:
+            ext, content_type, quality = "jpg", "image/jpeg", 85
+        else:
+            ext, content_type, quality = "webp", "image/webp", 82
+
+        filename = f"{image_type}_{unique_id}.{ext}"
         storage_path = f"articles/{article_id}/images/{filename}"
 
-        public_url = StorageService.upload_image_bytes(
+        public_url = await asyncio.to_thread(
+            StorageService.upload_image_bytes,
             image_bytes=image_bytes,
             destination_path=storage_path,
-            content_type="image/jpeg"
+            content_type=content_type,
+            optimize_quality=quality
         )
 
         return {

@@ -37,6 +37,61 @@ class SectionWriterNode(BaseAgentNode):
         sanitized = re.sub(r'```', '', sanitized)
         return sanitized
 
+    def _inject_missing_images(
+        self,
+        draft_markdown: str,
+        h1_title: str,
+        hero_image_url: Optional[str],
+        article_images: Optional[List[Dict[str, Any]]]
+    ) -> str:
+        """Ensures hero and all content images are embedded in the markdown if omitted by the LLM."""
+        if hero_image_url and hero_image_url not in draft_markdown:
+            hero_tag = f"\n\n![{h1_title}]({hero_image_url})\n\n"
+            if "> - " in draft_markdown:
+                last_takeaway = draft_markdown.rfind("\n>")
+                nl_after = draft_markdown.find("\n", last_takeaway + 1)
+                if nl_after != -1:
+                    draft_markdown = draft_markdown[:nl_after] + hero_tag + draft_markdown[nl_after:].lstrip("\n")
+                else:
+                    draft_markdown = draft_markdown + hero_tag
+            elif draft_markdown.startswith("# "):
+                first_nl = draft_markdown.find("\n")
+                if first_nl != -1:
+                    draft_markdown = draft_markdown[:first_nl] + hero_tag + draft_markdown[first_nl:].lstrip("\n")
+                else:
+                    draft_markdown = draft_markdown + hero_tag
+            else:
+                draft_markdown = f"{hero_tag}\n{draft_markdown}"
+
+        for img in (article_images or []):
+            url = img.get("url")
+            if not url or img.get("type") not in ("section", "content") or url in draft_markdown:
+                continue
+
+            sec_heading = (img.get("section_heading") or "").strip()
+            alt_text = img.get("alt") or sec_heading or h1_title
+            img_tag = f"\n\n![{alt_text}]({url})\n\n"
+
+            inserted = False
+            if sec_heading:
+                pattern = re.compile(rf"^(#{{2,3}}\s+.*{re.escape(sec_heading)}.*)$", re.IGNORECASE | re.MULTILINE)
+                match = pattern.search(draft_markdown)
+                if match:
+                    end_pos = match.end()
+                    draft_markdown = draft_markdown[:end_pos] + img_tag + draft_markdown[end_pos:].lstrip("\n")
+                    inserted = True
+
+            if not inserted:
+                h2_matches = list(re.finditer(r"^##\s+.+$", draft_markdown, re.MULTILINE))
+                if h2_matches:
+                    target_match = h2_matches[len(h2_matches) // 2]
+                    end_pos = target_match.end()
+                    draft_markdown = draft_markdown[:end_pos] + img_tag + draft_markdown[end_pos:].lstrip("\n")
+                else:
+                    draft_markdown = draft_markdown.rstrip() + img_tag
+
+        return draft_markdown
+
     def _format_blueprint_for_writer(
         self, 
         outline: Dict[str, Any], 
@@ -171,24 +226,13 @@ class SectionWriterNode(BaseAgentNode):
         if not getattr(strategy, "allow_code_blocks", False):
             draft_markdown = self._sanitize_non_technical_markdown(draft_markdown)
 
-        # Fail-safe: ensure hero image tag is present in markdown
-        if hero_image_url and hero_image_url not in draft_markdown:
-            hero_tag = f"\n\n![{h1_title}]({hero_image_url})\n\n"
-            if "> - " in draft_markdown:
-                last_takeaway = draft_markdown.rfind("\n>")
-                nl_after = draft_markdown.find("\n", last_takeaway + 1)
-                if nl_after != -1:
-                    draft_markdown = draft_markdown[:nl_after] + hero_tag + draft_markdown[nl_after:].lstrip("\n")
-                else:
-                    draft_markdown = draft_markdown + hero_tag
-            elif draft_markdown.startswith("# "):
-                first_nl = draft_markdown.find("\n")
-                if first_nl != -1:
-                    draft_markdown = draft_markdown[:first_nl] + hero_tag + draft_markdown[first_nl:].lstrip("\n")
-                else:
-                    draft_markdown = draft_markdown + hero_tag
-            else:
-                draft_markdown = f"{hero_tag}\n{draft_markdown}"
+        # Fail-safe: ensure hero and content image tags are present in markdown
+        draft_markdown = self._inject_missing_images(
+            draft_markdown=draft_markdown,
+            h1_title=h1_title,
+            hero_image_url=hero_image_url,
+            article_images=article_images
+        )
 
         word_count = len(draft_markdown.split())
         summary = f"Drafted {word_count} words across {num_sections} blueprint sections using {strategy.domain_name.upper()} strategy"
